@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags: [v*]
+
+jobs:
+  release:
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Validate
+        run: make validate
+
+      - name: Build release archives
+        shell: bash
+        run: |
+          mkdir -p dist
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+
+          for arch in arm64 amd64; do
+            workdir="$(mktemp -d)"
+            binary="${workdir}/rapuncell"
+            archive="rapuncell_${version}_darwin_${arch}.tar.gz"
+
+            GOOS=darwin GOARCH="${arch}" CGO_ENABLED=0 \
+              go build -ldflags="-s -w -X main.version=${version}" -o "${binary}" ./cmd/rapuncell
+
+            codesign -s - "${binary}"
+            cp LICENSE README.md "${workdir}/"
+            tar -C "${workdir}" -czf "dist/${archive}" rapuncell LICENSE README.md
+            rm -rf "${workdir}"
+          done
+
+          (cd dist && shasum -a 256 *.tar.gz > checksums.txt)
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

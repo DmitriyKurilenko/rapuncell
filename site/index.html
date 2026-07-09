@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>rapuncell</title>
+    <meta name="description" content="rapuncell helps with macOS apps that refuse to open after download, copy, migration, or manual repair.">
+    <meta property="og:title" content="rapuncell">
+    <meta property="og:description" content="It scans .app bundles, explains what macOS is unhappy about, and can apply a conservative fix without blindly rewriting signatures or wiping metadata.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://dmitriykurilenko.github.io/rapuncell/">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header>
+      <a href="#" class="brand">rapuncell</a>
+      <nav aria-label="Primary navigation">
+        <a href="#install">Install</a>
+        <a href="https://github.com/DmitriyKurilenko/rapuncell">GitHub</a>
+        <a href="https://github.com/DmitriyKurilenko/rapuncell/releases">Releases</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="intro">
+        <h1>rapuncell</h1>
+        <p>
+          <code>rapuncell</code> helps with macOS apps that refuse to open after download, copy, migration, or manual repair.
+        </p>
+        <p>
+          It scans <code>.app</code> bundles, explains what macOS is unhappy about, and can apply a conservative fix without blindly rewriting signatures or wiping metadata.
+        </p>
+        <div class="badges" aria-label="Project badges">
+          <span>Go 1.23+</span>
+          <span>macOS 13+</span>
+          <span>MIT</span>
+        </div>
+      </section>
+
+      <section>
+        <h2>Why</h2>
+        <p>
+          macOS can block an app for several different reasons: quarantine attributes, Gatekeeper rejection, broken or missing code signatures, malformed bundle structure, or App Translocation. The system dialogs often collapse all of that into vague messages like "damaged" or "cannot be opened".
+        </p>
+        <p>
+          <code>rapuncell</code> gives you a single terminal UI for checking what is actually wrong and fixing only the parts you explicitly approve.
+        </p>
+      </section>
+
+      <section>
+        <h2>What It Does</h2>
+        <ul>
+          <li>Finds <code>.app</code> bundles in <code>/Applications</code>, <code>~/Applications</code>, or a custom directory.</li>
+          <li>Shows quarantine, Gatekeeper, code signature, plist, structure, architecture, and translocation diagnostics.</li>
+          <li>Removes only <code>com.apple.quarantine</code> by default, leaving other extended attributes alone.</li>
+          <li>Keeps scanning read-only: inspection never modifies app bundles.</li>
+          <li>Shows skipped paths when macOS permissions prevent touching a nested file.</li>
+          <li>Offers advanced repair only after explicit confirmation.</li>
+          <li>Works as an interactive TUI, JSON reporter, or batch fixer.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Safety</h2>
+        <p>The default fix is intentionally narrow. It removes quarantine metadata and avoids destructive shortcuts.</p>
+        <p>By default <code>rapuncell</code> does not:</p>
+        <ul>
+          <li>globally disable Gatekeeper;</li>
+          <li>remove existing signatures;</li>
+          <li>replace a developer signature with an ad-hoc signature;</li>
+          <li>run recursive permission repair;</li>
+          <li>clear all extended attributes with <code>xattr -cr</code>.</li>
+        </ul>
+        <p>
+          Advanced repair is available for cases where quarantine cleanup is not enough. It can ad-hoc sign unsigned apps, replace an existing signature, add a Gatekeeper allow-list entry, or repair permissions inside a validated <code>.app</code> bundle. Those actions require <code>x</code> in the TUI or explicit CLI flags.
+        </p>
+      </section>
+
+      <section id="install">
+        <h2>Install</h2>
+        <pre><code>curl -fsSL https://raw.githubusercontent.com/DmitriyKurilenko/rapuncell/main/scripts/install.sh | bash</code></pre>
+
+        <p>Or install from source:</p>
+        <pre><code>go install github.com/DmitriyKurilenko/rapuncell/cmd/rapuncell@latest</code></pre>
+
+        <p>Or build locally:</p>
+        <pre><code>git clone https://github.com/DmitriyKurilenko/rapuncell
+cd rapuncell
+go build -o rapuncell ./cmd/rapuncell
+sudo mv rapuncell /usr/local/bin/</code></pre>
+      </section>
+
+      <section>
+        <h2>Usage</h2>
+        <pre><code>rapuncell</code></pre>
+
+        <p>Useful CLI modes:</p>
+        <pre><code>rapuncell --json
+rapuncell --fix-all
+rapuncell --scan-dir /path/to/folder</code></pre>
+
+        <p>Advanced batch repair flags:</p>
+        <pre><code>rapuncell --fix-all --allow-adhoc-sign
+rapuncell --fix-all --replace-signature
+rapuncell --fix-all --gatekeeper-allow
+rapuncell --fix-all --allow-permissions</code></pre>
+      </section>
+
+      <section>
+        <h2>TUI Keys</h2>
+        <ul>
+          <li><code>↑</code> / <code>↓</code> or <code>k</code> / <code>j</code> — move</li>
+          <li><code>Space</code> — select app</li>
+          <li><code>a</code> — select or clear all visible apps</li>
+          <li><code>/</code> — filter by app name or bundle id</li>
+          <li><code>Enter</code> — details</li>
+          <li><code>f</code> — safe fix selected apps</li>
+          <li><code>x</code> — advanced repair selected apps</li>
+          <li><code>r</code> — rescan</li>
+          <li><code>?</code> — help</li>
+          <li><code>q</code> — quit</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Notes</h2>
+        <p>
+          If an app is unsigned, has a revoked signature, or is genuinely corrupted, removing quarantine may not be enough. In that case use advanced repair only if you trust the app source. Otherwise reinstall the app from the vendor.
+        </p>
+        <p>
+          <code>rapuncell</code> is macOS-only and uses native system tools such as <code>xattr</code>, <code>spctl</code>, <code>codesign</code>, <code>plutil</code>, <code>file</code>, and <code>otool</code>.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <span>MIT License</span>
+      <a href="https://github.com/DmitriyKurilenko/rapuncell/blob/main/README.md">README</a>
+      <a href="https://github.com/DmitriyKurilenko/rapuncell/blob/main/SECURITY.md">Security</a>
+    </footer>
+  </body>
+</html>
