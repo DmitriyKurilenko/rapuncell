@@ -1,0 +1,19 @@
+# Binaries
+/rapuncell
+/rapuncell-*
+build/
+dist/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Go
+.cache/
+*.exe
+*.test
+*.out
+vendor/
